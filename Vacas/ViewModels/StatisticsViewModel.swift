@@ -39,25 +39,44 @@ class StatisticsViewModel: ObservableObject {
   }
   
   var vacationDaysSpentThisYear: Int {
-    recordsStore.records(of: ScheduleChangeType.timeOff(.vacation)).count
+    timeOffRecords(of: .vacation).count
   }
-  
+
   var vacationDaysLeftThisYear: Int {
     totalVacationDaysPerYear - vacationDaysSpentThisYear
   }
-  
+
   var vacationDaysGained: Int {
-    let vacationDaysPerMonth = Double(totalVacationDaysPerYear) / 12.0
-    let workingDaysInMonth = 21 // TODO: How to get in on per month basis?
-    let monthsWorked = Double(dateService.workingDaysThisYear) / Double(workingDaysInMonth)
-    return Int(floor(vacationDaysPerMonth * monthsWorked))
+    let today = dateService.getToday()
+    let accrualStart = max(settingsStore.settings.hireDate, dateService.firstDayOfCurrentyear)
+    guard accrualStart < today else { return 0 }
+
+    let monthsWorked = dateService.months(from: accrualStart, to: today)
+    let gained = Int(floor(Double(totalVacationDaysPerYear) * Double(monthsWorked) / 12.0))
+    return min(gained, totalVacationDaysPerYear)
   }
-  
+
   var workingDaysThisYear: Int {
-    dateService.workingDaysThisYear
+    dateService.workingDays(
+      between: dateService.firstDayOfCurrentyear,
+      and: dateService.getToday(),
+      excluding: nonWorkingDaysThisYear
+    )
   }
-  
+
   var daysOffTaken: Int {
-    recordsStore.records(of: ScheduleChangeType.timeOff(.personalTime)).count
+    timeOffRecords(of: .personalTime).count
+  }
+
+  // MARK: - Helpers
+
+  private var nonWorkingDaysThisYear: Set<Date> {
+    let currentYear = Calendar.current.component(.year, from: dateService.getToday())
+    return Set(recordsStore.records(in: currentYear).filter { $0.type.isTimeOff }.map { $0.date })
+  }
+
+  private func timeOffRecords(of type: TimeOffType) -> [ScheduleRecord] {
+    recordsStore.records(of: ScheduleChangeType.timeOff(type))
+      .filter { dateService.isInCurrentYear($0.date) }
   }
 }

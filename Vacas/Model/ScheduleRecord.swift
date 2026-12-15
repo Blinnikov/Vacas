@@ -17,6 +17,13 @@ struct ScheduleRecord: Identifiable, Codable {
 enum ScheduleChangeType: Hashable, Codable {
   case overtime
   case timeOff(TimeOffType)
+
+  var isTimeOff: Bool {
+    if case .timeOff = self {
+      return true
+    }
+    return false
+  }
 }
 
 enum TimeOffType: Codable {

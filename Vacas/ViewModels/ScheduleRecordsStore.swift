@@ -71,7 +71,14 @@ class ScheduleRecordsStore: ObservableObject {
       record.date.inSameDayAs(date)
     }
   }
-  
+
+  func records(in year: Int) -> [ScheduleRecord] {
+    let calendar = Calendar.current
+    return records.filter { record in
+      calendar.component(.year, from: record.date) == year
+    }
+  }
+
   @MainActor
   func add(_ record: ScheduleRecord) async {
     self.records.append(record)
