@@ -72,6 +72,7 @@ class ScheduleRecordsStore: ObservableObject {
     }
   }
   
+  @MainActor
   func add(_ record: ScheduleRecord) async {
     self.records.append(record)
   }

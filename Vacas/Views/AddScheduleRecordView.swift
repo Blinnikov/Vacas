@@ -31,7 +31,7 @@ struct AddScheduleRecordView: View {
       let placeholderText = "Enter a title"
       TextField(placeholderText, text: $record.title)
         .font(.title2.bold())
-        .onChange(of: record.title) { newValue in checkValidation() }
+        .onChange(of: record.title) { checkValidation() }
         .placeholder(when: record.title.isEmpty) {
           Text(placeholderText)
             .font(.title2.bold())

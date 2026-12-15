@@ -47,8 +47,9 @@ struct CalendarView: View {
   
   func CardView(dayItem: DayItem) -> some View {
     VStack {
-      if let date = dayItem.date, let day = dayItem.number {
-        
+      if let date = dayItem.date {
+        let day = dayItem.number
+
         Text("\(day)")
           .font(.title3.bold())
           .foregroundColor(date.inSameDayAs(selection) ? .white : .primary)
@@ -56,7 +57,8 @@ struct CalendarView: View {
         
         Spacer()
         
-        if let records = store.records(for: date), !records.isEmpty {
+        let records = store.records(for: date)
+        if !records.isEmpty {
           Markers(records: records)
         }
       }
