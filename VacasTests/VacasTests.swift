@@ -13,23 +13,27 @@ class VacasTests: XCTestCase {
   
   func testGetToday() {
     let today = Date()
-    
-    assert(dateService.getToday().inSameDayAs(today))
+
+    XCTAssertTrue(dateService.getToday().inSameDayAs(today))
   }
-  
+
   func testFirstDayOfCurrentYear() {
     let day = dateService.firstDayOfCurrentyear
-    XCTAssertEqual(day, Date.from("2022-01-01"))
+    let calendar = Calendar.current
+
+    XCTAssertEqual(calendar.component(.year, from: day), calendar.component(.year, from: Date()))
+    XCTAssertEqual(calendar.component(.month, from: day), 1)
+    XCTAssertEqual(calendar.component(.day, from: day), 1)
   }
-  
+
   func testFirstDayOf2021() {
     let day = dateService.firstDay(of: 2021)
-    assert(day == Date.from("2021-01-01"))
+    XCTAssertEqual(day, Date.from("2021-01-01"))
   }
-  
+
   func testFirstDayOf2022() {
     let day = dateService.firstDay(of: 2022)
-    assert(day == Date.from("2022-01-01"))
+    XCTAssertEqual(day, Date.from("2022-01-01"))
   }
   
   func testWorkingDaysCount() {
