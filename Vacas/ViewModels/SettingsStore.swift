@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-class SettingsStore: ObservableObject {
+class SettingsStore: ObservableObject, @unchecked Sendable {
   var name: String
   
   @Published var settings = Settings() {
