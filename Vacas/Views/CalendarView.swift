@@ -10,7 +10,6 @@ import SwiftUI
 struct CalendarView: View {
   @State private var selection = Date()
   @State private var visibleDate = Date()
-  @State private var developerInfoShown = false
   
   @EnvironmentObject var viewModel: CalendarViewModel
   @EnvironmentObject private var store: ScheduleRecordsStore
@@ -63,38 +62,6 @@ struct CalendarView: View {
     }
     .padding(.vertical, 8)
     .frame(height: 60, alignment: .top)
-  }
-  
-  var buttons: some View {
-    HStack {
-      Button {
-        
-      } label: {
-        Text("Add record")
-          .fontWeight(.bold)
-          .padding(.vertical)
-          .frame(maxWidth: .infinity)
-          .background(
-            Color.peach, in: Capsule()
-          )
-      }
-      
-      Button {
-        
-      } label: {
-        Text("Compensate")
-          .fontWeight(.bold)
-          .padding(.vertical)
-          .frame(maxWidth: .infinity)
-          .background(
-            Color.plum, in: Capsule()
-          )
-      }
-    }
-    .padding(.horizontal)
-    .padding(.top, 10)
-    .foregroundColor(.white)
-    .background(.ultraThinMaterial)
   }
   
   struct DrawingConstants {
