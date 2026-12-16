@@ -36,13 +36,30 @@ class ScheduleRecordsStore: ObservableObject {
     self.name = name
     restoreFromUserDefaults()
 
+    let currentYear = Calendar.current.component(.year, from: Date())
+
     if records.isEmpty {
       print("using built-in records")
-      let currentYear = Calendar.current.component(.year, from: Date())
       records = ScheduleRecord.loadInitialData(for: currentYear, includeTestData: includeTestData)
     } else {
       print("successfully loaded records from UserDefaults: \(records)")
+      addMissingHolidays(for: currentYear)
     }
+  }
+
+  /// Existing stores keep their records, but holidays of the current year must be up to date.
+  private func addMissingHolidays(for year: Int) {
+    let calendar = Calendar.current
+    let existingDays = Set(
+      records
+        .filter { $0.type == .timeOff(.holiday) }
+        .map { calendar.startOfDay(for: $0.date) }
+    )
+    let missing = ScheduleRecord.nationalHolidays(for: year)
+      .filter { !existingDays.contains(calendar.startOfDay(for: $0.date)) }
+
+    guard !missing.isEmpty else { return }
+    records.append(contentsOf: missing)
   }
   
   func first() -> ScheduleRecord? {

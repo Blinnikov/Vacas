@@ -29,7 +29,6 @@ struct AddScheduleRecordView: View {
         typeSelector
       }
       
-      let placeholderText = "Enter a title"
       TextField("", text: $record.title)
         .font(.title2.bold())
         .focused($isTitleFocused)
@@ -41,7 +40,7 @@ struct AddScheduleRecordView: View {
         }
         .simultaneousGesture(TapGesture().onEnded { isValid = true })
         .placeholder(when: record.title.isEmpty) {
-          Text(placeholderText)
+          Text("Enter a title")
             .font(.title2.bold())
             .foregroundColor(isValid ? .secondary : .red)
         }

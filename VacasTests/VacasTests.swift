@@ -85,4 +85,21 @@ class VacasTests: XCTestCase {
     XCTAssertEqual(Date.from("2022-02-01").monthsOffset(from: Date.from("2022-01-01")), 1)
     XCTAssertEqual(Date.from("2022-03-01").monthsOffset(from: Date.from("2022-01-01")), 2)
   }
+
+  func testNationalHolidaysForCurrentYear() {
+    let year = Calendar.current.component(.year, from: Date())
+    let holidays = ScheduleRecord.nationalHolidays(for: year)
+
+    XCTAssertFalse(holidays.isEmpty)
+    XCTAssertTrue(holidays.allSatisfy { Calendar.current.component(.year, from: $0.date) == year })
+  }
+
+  func testHolidayOnWeekendMovesToWeekday() {
+    // 8 March 2026 is Sunday, so Monday 9 March must be a day off
+    let holidays = ScheduleRecord.nationalHolidays(for: 2026)
+    let days = holidays.map { Calendar.current.startOfDay(for: $0.date) }
+
+    XCTAssertTrue(days.contains(Date.from("2026-03-09")))
+    XCTAssertEqual(days.count, Set(days).count)
+  }
 }
