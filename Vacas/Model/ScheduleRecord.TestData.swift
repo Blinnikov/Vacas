@@ -9,12 +9,16 @@ import Foundation
 
 extension ScheduleRecord {
   static func loadInitialData(for year: Int, includeTestData: Bool = false) -> [ScheduleRecord] {
-    // TODO: Add some filtration by year in the future in case we have records not only for 2022
-    var result = nationalHolidays
+    let calendar = Calendar.current
+    var result = nationalHolidays.filter { record in
+      calendar.component(.year, from: record.date) == year
+    }
+
+    // Test data is not bound to a particular year and must never be seeded into the app itself.
     if includeTestData {
       result += vacations + forTesting
     }
-    
+
     return result
   }
   

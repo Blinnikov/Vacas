@@ -10,11 +10,6 @@ import SwiftUI
 fileprivate let StubDayNumber = -1
 
 struct CalendarDatePicker<DayItemRenderer: View>: View {
-  // TODO: support internationalization - weeks that start from Monday
-  // TODO: support localization - I do not only want these day names to be in English
-  // TODO: date formatters - Mon vs Monday vs M ?
-  let days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-  
   @Binding var selectedDate: Date
   @Binding var visibleDate: Date
   @State private var visibleMonthOffset: Int
@@ -68,7 +63,7 @@ struct CalendarDatePicker<DayItemRenderer: View>: View {
       
       // Day names
       HStack(spacing: 0) {
-        ForEach(days, id: \.self) { day in
+        ForEach(weekdaySymbols, id: \.self) { day in
           Text(day)
             .font(.callout)
             .fontWeight(.semibold)
@@ -93,6 +88,17 @@ struct CalendarDatePicker<DayItemRenderer: View>: View {
     }
   }
   
+  private var weekdaySymbols: [String] {
+    let calendar = Calendar.current
+    let formatter = DateFormatter()
+    formatter.locale = Date.appLocale
+    let symbols = formatter.shortWeekdaySymbols ?? calendar.shortWeekdaySymbols
+    let firstWeekdayIndex = calendar.firstWeekday - 1
+    let ordered = Array(symbols[firstWeekdayIndex...]) + Array(symbols[..<firstWeekdayIndex])
+
+    return ordered.map { $0.capitalized }
+  }
+
   func changeSelectedMonth(offset: Int) {
     visibleMonthOffset += offset
     visibleDate = theSameDateAsNowInSelectedMonth()
@@ -111,9 +117,10 @@ struct CalendarDatePicker<DayItemRenderer: View>: View {
       return DayItem(number: day, date: date)
     }
     
-    let firstWeekDay = calendar.component(.weekday, from: days.first?.date ?? Date())
-    
-    for _ in 0..<firstWeekDay - 1 {
+    let firstWeekday = calendar.component(.weekday, from: days.first?.date ?? Date())
+    let leadingStubCount = (firstWeekday - calendar.firstWeekday + 7) % 7
+
+    for _ in 0..<leadingStubCount {
       days.insert(DayItem(number: StubDayNumber, date: nil), at: 0)
     }
     
@@ -131,7 +138,7 @@ struct CalendarDatePicker_Previews: PreviewProvider {
       visibleDate: visibleDate
     ) { dayItem in
       if dayItem.number != StubDayNumber {
-        Text("\(dayItem.number)")
+        Text(verbatim: "\(dayItem.number)")
       } else {
         Text("")
       }

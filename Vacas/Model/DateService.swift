@@ -52,4 +52,8 @@ struct DateService {
     let calendar = Calendar.current
     return calendar.component(.year, from: date) == calendar.component(.year, from: getToday())
   }
+
+  var workingDaysThisYear: Int {
+    workingDays(between: firstDayOfCurrentyear, and: Date())
+  }
 }

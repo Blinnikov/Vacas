@@ -50,7 +50,7 @@ struct CalendarView: View {
       if let date = dayItem.date {
         let day = dayItem.number
 
-        Text("\(day)")
+          Text(day, format: .number)
           .font(.title3.bold())
           .foregroundColor(date.inSameDayAs(selection) ? .white : .primary)
           .frame(maxWidth: .infinity)

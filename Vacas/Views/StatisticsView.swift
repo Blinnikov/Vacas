@@ -42,10 +42,10 @@ struct StatisticsView: View {
         .padding(32)
       
       HStack(alignment: .firstTextBaseline) {
-        Text("\(statistics.vacationDaysLeftThisYear)")
+        Text(verbatim: "\(statistics.vacationDaysLeftThisYear)")
           .foregroundColor(VacationsColor)
           .font(.system(size: CircleFontSize))
-        Text(" / \(statistics.totalVacationDaysPerYear)")
+        Text(verbatim: " / \(statistics.totalVacationDaysPerYear)")
           .foregroundColor(VacationsColor)
       }
     }
@@ -80,11 +80,11 @@ struct StatisticsView: View {
     }
   }
   
-  func listItem(title: String, _ amount: Int) -> some View {
+  func listItem(title: LocalizedStringKey, _ amount: Int) -> some View {
     HStack {
       Spacer()
-      Text("\(title)").font(.footnote)
-      Text("\(amount)").font(.footnote).foregroundColor(.gray)
+      Text(title).font(.footnote)
+      Text(verbatim: "\(amount)").font(.footnote).foregroundColor(.gray)
     }
     .padding(.horizontal)
   }

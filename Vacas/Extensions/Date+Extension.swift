@@ -21,22 +21,44 @@ extension Date {
   
   static func from(_ dateString: String) -> Date {
     let dateFormatter = DateFormatter()
+    dateFormatter.locale = Locale(identifier: "en_US_POSIX")
+    dateFormatter.calendar = Calendar(identifier: .gregorian)
+    dateFormatter.timeZone = .current
     dateFormatter.dateFormat = "yyyy-MM-dd"
     let result = dateFormatter.date(from: dateString)
     return result ?? Date()
   }
-  
+
+  /// Returns the same day with the time of day taken from `time`.
+  func withTime(of time: Date) -> Date {
+    let calendar = Calendar.current
+    let components = calendar.dateComponents([.hour, .minute, .second], from: time)
+    return calendar.date(
+      bySettingHour: components.hour ?? 0,
+      minute: components.minute ?? 0,
+      second: components.second ?? 0,
+      of: self
+    ) ?? self
+  }
+
+  /// Locale of the app's interface, which may differ from the device locale.
+  static var appLocale: Locale {
+    Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+  }
+
   // MARK: - String representation
   var yearString: String {
     let formatter = DateFormatter()
+    formatter.locale = Date.appLocale
     // YYYY - shows 2022 in December 2021
     // yyyy - shows 2021 in December 2021
     formatter.dateFormat = "yyyy"
     return formatter.string(from: self)
   }
-  
+
   var monthString: String {
     let formatter = DateFormatter()
+    formatter.locale = Date.appLocale
     // MMMM - декабря
     // LLLL - декабрь
     formatter.dateFormat = "LLLL"
