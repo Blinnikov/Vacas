@@ -5,33 +5,20 @@
 //  Created by Igor Blinnikov on 21.03.2022.
 //
 
-import SwiftUI
-import Combine
+import Foundation
+import Observation
 
-class StatisticsViewModel: ObservableObject {
-  @Published private var settingsStore: SettingsStore
-  @Published private var recordsStore: ScheduleRecordsStore
+@Observable
+class StatisticsViewModel {
+  private let settingsStore: SettingsStore
+  private let recordsStore: ScheduleRecordsStore
   private let dateService = DateService()
-  
-  var settingsCancellable: AnyCancellable? = nil
-  var recordsCancellable: AnyCancellable? = nil
-  
+
   let MaximumDaysOffAllowed = 10
-  
+
   init(with settingStore: SettingsStore, and recordsStore: ScheduleRecordsStore) {
     self.settingsStore = settingStore
     self.recordsStore = recordsStore
-    
-    // NOTE: It's a hack to make nested `ObservableObject`s work.
-    // It just subscribes to nested object change event and rethrows updates further.
-    // Thanks to https://stackoverflow.com/questions/58406287/how-to-tell-swiftui-views-to-bind-to-nested-observableobjects
-    settingsCancellable = settingStore.objectWillChange.sink { [weak self] (_) in
-      self?.objectWillChange.send()
-    }
-    
-    recordsCancellable = recordsStore.objectWillChange.sink { [weak self] (_) in
-      self?.objectWillChange.send()
-    }
   }
   
   var totalVacationDaysPerYear: Int {

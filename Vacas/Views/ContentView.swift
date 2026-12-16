@@ -50,8 +50,9 @@ struct ContentView_Previews: PreviewProvider {
     let calendar = CalendarViewModel(with: settingsStore)
     
     ContentView()
-      .environmentObject(settingsStore)
-      .environmentObject(statistics)
-      .environmentObject(calendar)
+      .environment(settingsStore)
+      .environment(recordsStore)
+      .environment(statistics)
+      .environment(calendar)
   }
 }

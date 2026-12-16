@@ -9,29 +9,29 @@ import SwiftUI
 
 @main
 struct VacasApp: App {
-  @StateObject var settingsStore: SettingsStore
-  @StateObject var scheduleRecordsStore: ScheduleRecordsStore
-  @StateObject var statisticsViewModel: StatisticsViewModel
-  @StateObject var calendarViewModel: CalendarViewModel
-  
+  @State private var settingsStore: SettingsStore
+  @State private var scheduleRecordsStore: ScheduleRecordsStore
+  @State private var statisticsViewModel: StatisticsViewModel
+  @State private var calendarViewModel: CalendarViewModel
+
   init() {
     let settingsStore = SettingsStore(named: "Default")
     let recordsStore = ScheduleRecordsStore(named: "Default")
-    
-    self._settingsStore = StateObject(wrappedValue: settingsStore)
-    self._scheduleRecordsStore = StateObject(wrappedValue: recordsStore)
-    self._statisticsViewModel = StateObject(wrappedValue: StatisticsViewModel(with: settingsStore, and: recordsStore))
-    self._calendarViewModel = StateObject(wrappedValue: CalendarViewModel(with: settingsStore))
+
+    self._settingsStore = State(initialValue: settingsStore)
+    self._scheduleRecordsStore = State(initialValue: recordsStore)
+    self._statisticsViewModel = State(initialValue: StatisticsViewModel(with: settingsStore, and: recordsStore))
+    self._calendarViewModel = State(initialValue: CalendarViewModel(with: settingsStore))
   }
-  
+
   var body: some Scene {
     WindowGroup {
       ContentView()
         .preferredColorScheme(settingsStore.settings.appearance.getColorScheme())
-        .environmentObject(settingsStore) // NOTE: Can we get rid of whis? Having so many view models seems excessive
-        .environmentObject(scheduleRecordsStore)
-        .environmentObject(statisticsViewModel)
-        .environmentObject(calendarViewModel)
+        .environment(settingsStore)
+        .environment(scheduleRecordsStore)
+        .environment(statisticsViewModel)
+        .environment(calendarViewModel)
     }
   }
 }

@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct StatisticsView: View {
-  @EnvironmentObject var statistics: StatisticsViewModel
+  @Environment(StatisticsViewModel.self) private var statistics
   
   var body: some View {
     GeometryReader { proxy in
@@ -96,6 +96,6 @@ struct DeveloperInfoView_Previews: PreviewProvider {
     let recordsStore = ScheduleRecordsStore(named: "Preview")
     let statistics = StatisticsViewModel(with: settingsStore, and: recordsStore)
     StatisticsView()
-      .environmentObject(statistics)
+      .environment(statistics)
   }
 }

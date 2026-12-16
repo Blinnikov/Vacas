@@ -11,8 +11,8 @@ struct CalendarView: View {
   @State private var selection = Date()
   @State private var visibleDate = Date()
   
-  @EnvironmentObject var viewModel: CalendarViewModel
-  @EnvironmentObject private var store: ScheduleRecordsStore
+  @Environment(CalendarViewModel.self) private var viewModel
+  @Environment(ScheduleRecordsStore.self) private var store
   private let today = Date()
   
   var body: some View {
@@ -74,7 +74,7 @@ struct CalendarView_Previews: PreviewProvider {
     let viewModel = CalendarViewModel(with: SettingsStore(named: "Preview"))
     let store = ScheduleRecordsStore(named: "Preview")
     CalendarView()
-      .environmentObject(viewModel)
-      .environmentObject(store)
+      .environment(viewModel)
+      .environment(store)
   }
 }

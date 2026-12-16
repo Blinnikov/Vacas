@@ -5,12 +5,14 @@
 //  Created by Igor Blinnikov on 14.02.2022.
 //
 
+import Observation
 import SwiftUI
 
-class SettingsStore: ObservableObject, @unchecked Sendable {
+@Observable
+class SettingsStore: @unchecked Sendable {
   var name: String
-  
-  @Published var settings = Settings() {
+
+  var settings = Settings() {
     didSet {
       scheduleAutoSave()
     }
@@ -42,7 +44,7 @@ class SettingsStore: ObservableObject, @unchecked Sendable {
   private func storeInUserDefaults() {
     let data = try? JSONEncoder().encode(settings)
     UserDefaults.standard.set(data, forKey: userDefaultsKey)
-    
+
     print("Store settings in UserDefaults")
   }
   

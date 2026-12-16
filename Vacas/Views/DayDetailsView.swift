@@ -19,7 +19,7 @@ struct DayDetailsView<Header: View>: View {
   @State private var addRecordFormShown = false
   /// Changes on every opening of the add form, so it always starts with a clean draft.
   @State private var addFormID = UUID()
-  @EnvironmentObject private var store: ScheduleRecordsStore
+  @Environment(ScheduleRecordsStore.self) private var store
 
   private let canAdd = true
 
@@ -137,6 +137,6 @@ struct DayDetailsView_Previews: PreviewProvider {
     DayDetailsView(day: Date(), records: store.first(3), showsRecords: true) {
       Text("Calendar placeholder")
     }
-    .environmentObject(store)
+    .environment(store)
   }
 }

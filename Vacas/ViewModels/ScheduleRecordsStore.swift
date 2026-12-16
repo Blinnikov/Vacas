@@ -6,11 +6,13 @@
 //
 
 import Foundation
+import Observation
 
-class ScheduleRecordsStore: ObservableObject {
+@Observable
+class ScheduleRecordsStore {
   let name: String
-  
-  @Published private var records = [ScheduleRecord]() {
+
+  private var records = [ScheduleRecord]() {
     didSet {
       storeInUserDefaults()
     }
