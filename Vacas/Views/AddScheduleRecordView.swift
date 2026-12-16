@@ -10,12 +10,13 @@ import SwiftUI
 struct AddScheduleRecordView: View {
   @State private var record: ScheduleRecord
   @State private var isValid: Bool = true
-  
+  @FocusState private var isTitleFocused: Bool
+
   private let onSave: (_ record: ScheduleRecord) -> Void
   private let onDismiss: () -> Void
   
   init(day: Date, onSave: @escaping (ScheduleRecord) -> Void, onDismiss: @escaping () -> Void) {
-    self._record = State(initialValue: ScheduleRecord(title: "", date: day, type: .timeOff(.vacation)))
+    self._record = State(initialValue: ScheduleRecord(title: "", date: day.withTime(of: Date()), type: .timeOff(.vacation)))
     self.onSave = onSave
     self.onDismiss = onDismiss
   }
@@ -29,13 +30,20 @@ struct AddScheduleRecordView: View {
       }
       
       let placeholderText = "Enter a title"
-      TextField(placeholderText, text: $record.title)
+      TextField("", text: $record.title)
         .font(.title2.bold())
-        .onChange(of: record.title) { checkValidation() }
+        .focused($isTitleFocused)
+        .onChange(of: record.title) { isValid = true }
+        .onChange(of: isTitleFocused) {
+          if isTitleFocused {
+            isValid = true
+          }
+        }
+        .simultaneousGesture(TapGesture().onEnded { isValid = true })
         .placeholder(when: record.title.isEmpty) {
           Text(placeholderText)
             .font(.title2.bold())
-            .foregroundColor(isValid ? .clear : .red)
+            .foregroundColor(isValid ? .secondary : .red)
         }
       
       HStack {
@@ -47,7 +55,6 @@ struct AddScheduleRecordView: View {
           }
         } label: {
           buttonLabel(systemName: "calendar.badge.plus")
-            .disabled(isValid == false)
         }
         .padding(.trailing, 4)
         
@@ -64,6 +71,7 @@ struct AddScheduleRecordView: View {
     .padding(.vertical, 10)
     .padding(.horizontal)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .buttonStyle(.borderless)
     .background(
       RoundedRectangle(cornerRadius: 10)
         .fill(Color.snow)
@@ -107,7 +115,7 @@ struct AddScheduleRecordView: View {
   
   @discardableResult
   private func checkValidation() -> Bool {
-    isValid = !record.title.isEmpty
+    isValid = !record.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     return isValid
   }
   

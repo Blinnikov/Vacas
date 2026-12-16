@@ -32,13 +32,14 @@ class ScheduleRecordsStore: ObservableObject {
     }
   }
   
-  init(named name: String) {
+  init(named name: String, includeTestData: Bool = false) {
     self.name = name
     restoreFromUserDefaults()
-    
+
     if records.isEmpty {
       print("using built-in records")
-      records = ScheduleRecord.loadInitialData(for: 2022, includeTestData: true)
+      let currentYear = Calendar.current.component(.year, from: Date())
+      records = ScheduleRecord.loadInitialData(for: currentYear, includeTestData: includeTestData)
     } else {
       print("successfully loaded records from UserDefaults: \(records)")
     }

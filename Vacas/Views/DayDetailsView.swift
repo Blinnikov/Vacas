@@ -7,165 +7,136 @@
 
 import SwiftUI
 
-struct DayDetailsView: View {
+/// Hosts the calendar and the records of the selected day in a single `List`,
+/// so there is one scroll and records get the system swipe actions.
+struct DayDetailsView<Header: View>: View {
   let day: Date
   var records: [ScheduleRecord]
-  let canAdd = true
-  
-  @State private var shownRecords = Set<UUID>()
+  let showsRecords: Bool
+  let header: () -> Header
+
+  @State private var hiddenRecords = Set<UUID>()
   @State private var addRecordFormShown = false
+  /// Changes on every opening of the add form, so it always starts with a clean draft.
+  @State private var addFormID = UUID()
   @EnvironmentObject private var store: ScheduleRecordsStore
-  
+
+  private let canAdd = true
+
+  init(
+    day: Date,
+    records: [ScheduleRecord],
+    showsRecords: Bool,
+    @ViewBuilder header: @escaping () -> Header
+  ) {
+    self.day = day
+    self.records = records
+    self.showsRecords = showsRecords
+    self.header = header
+  }
+
   private func isRecordHidden(_ record: ScheduleRecord) -> Bool {
-    !shownRecords.contains(record.id)
+    hiddenRecords.contains(record.id)
   }
-  
+
   private func hideRecord(_ record: ScheduleRecord) {
-    shownRecords.remove(record.id)
+    hiddenRecords.insert(record.id)
   }
-  
+
   var body: some View {
-    VStack(spacing: 15) {
-      HStack(alignment: .center) {
-        Text("Records")
-          .font(.title2.bold())
-          .frame(maxWidth: .infinity, alignment: .leading)
-        
-        // TODO: Add proper animation for this button to disappear smoothly
-        if canAdd && !addRecordFormShown {
-          Button {
-            withAnimation {
-              addRecordFormShown = true
+    List {
+      header()
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+
+      if showsRecords {
+        recordsHeader
+          .listRowInsets(EdgeInsets(top: 24, leading: 16, bottom: 8, trailing: 16))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+
+        if canAdd && addRecordFormShown {
+          AddScheduleRecordView(day: day) { record in
+            Task {
+              await store.add(record)
+              addRecordFormShown = false
             }
-          } label: {
-            Image(systemName: "plus.circle")
-          }
-        }
-      }
-      .padding(.bottom, 20)
-      
-      if canAdd && addRecordFormShown {
-        // TODO: Pass selected day as a param
-        AddScheduleRecordView(day: day) { record in
-          Task {
-            // TODO: UI is not updated
-            await store.add(record)
+          } onDismiss: {
             addRecordFormShown = false
           }
-        } onDismiss: {
-          addRecordFormShown = false
+          .id(addFormID)
+          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
         }
-      }
-      
-      if records.isEmpty {
-        Text("No records for the day")
-      } else {
-//        ForEachImplementation(records: records)
-        ListImplementation(records: records)
-      }
-    }
-    .onAppear {
-      for record in records {
-        shownRecords.insert(record.id)
-      }
-    }
-  }
-  
-  @State private var alertShown = false
-  @State private var confirmationDialogShown = false
-  @State private var itemToDelete: ScheduleRecord? = nil // Because closure in ForEach works strange
-  private let warningTitle = "Are you sure?"
-  
-  func ForEachImplementation(records: [ScheduleRecord]) -> some View {
-    ForEach(records) { record in
-      if isRecordHidden(record) {
-        Color.clear
-      }
-      else {
-        ScheduleRecordView(record: record) { r in
-          alertShown = true
-//          confirmationDialogShown = true
-          itemToDelete = r
-        }
-        .alert(warningTitle, isPresented: $alertShown) {
-          alertButtons()
-        }
-        .confirmationDialog(warningTitle, isPresented: $confirmationDialogShown) {
-          alertButtons()
-        }
-      }
-    }
-  }
-  
-  func ListImplementation(records: [ScheduleRecord]) -> some View {
-    List {
-      ForEach(records) { record in
-        if isRecordHidden(record) {
-          Color.clear
-        } else {
-          ScheduleRecordView(record: record)
-          // To remove row separators
-          // https://stackoverflow.com/questions/56553672/how-to-remove-the-line-separators-from-a-list-in-swiftui-without-using-foreach
+
+        if records.isEmpty {
+          Text("No records for the day")
+            .foregroundColor(.secondary)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .listRowSeparator(.hidden)
-          // To remove row paddings added by List
-          // https://stackoverflow.com/questions/56614080/how-to-remove-the-left-and-right-padding-of-a-list-in-swiftui
-            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-            .swipeActions(edge: .trailing) {
-              Button(role: .destructive) {
-//                alertShown = true
-                confirmationDialogShown = true
-                itemToDelete = record
-              } label: {
-                Label("Delete", systemImage: "trash")
-                  .tint(.red)
-                  .foregroundColor(.red)
-              }
+            .listRowBackground(Color.clear)
+        } else {
+          ForEach(records) { record in
+            if !isRecordHidden(record) {
+              ScheduleRecordView(record: record, onDelete: delete)
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                  Button(role: .destructive) {
+                    delete(record)
+                  } label: {
+                    Label("Delete", systemImage: "trash")
+                  }
+                }
             }
-            .alert(warningTitle, isPresented: $alertShown) {
-              alertButtons()
-            }
-            .confirmationDialog(warningTitle, isPresented: $confirmationDialogShown) {
-              alertButtons()
-            }
+          }
         }
       }
     }
     .listStyle(.plain)
-    // To make `List` within `ScrollView` work
-    // https://stackoverflow.com/questions/58959475/list-hides-when-adding-in-scrollview-swiftui
-    .scaledToFit()
   }
-  
-  @ViewBuilder
-  func alertButtons() -> some View {
-    Button("Delete", role: .destructive) {
-      if let itemToDelete {
-        // TODO: `withAnimation` doesn't work alongside with `Task`, need to workaround this
-        withAnimation {
-          hideRecord(itemToDelete)
-          Task {
-            // Optimistic removal
-            let item = await store.remove(itemToDelete)
-            if item != nil {
-              print("Removed: \(item!)")
-            }
+
+  private var recordsHeader: some View {
+    HStack(alignment: .center) {
+      Text("Records")
+        .font(.title2.bold())
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+      if canAdd && !addRecordFormShown {
+        Button {
+          withAnimation {
+            addFormID = UUID()
+            addRecordFormShown = true
           }
+        } label: {
+          Image(systemName: "plus.circle")
         }
+        .buttonStyle(.borderless)
       }
-      itemToDelete = nil
     }
-    
-    Button("Cancel", role: .cancel) {
-      itemToDelete = nil
+  }
+
+  private func delete(_ record: ScheduleRecord) {
+    withAnimation {
+      hideRecord(record)
+    }
+
+    Task {
+      // Optimistic removal
+      await store.remove(record)
     }
   }
 }
 
 struct DayDetailsView_Previews: PreviewProvider {
   static var previews: some View {
-    let viewModel = CalendarViewModel(with: SettingsStore(named: "Preview"))
     let store = ScheduleRecordsStore(named: "Preview")
-    DayDetailsView(day: Date(), records: store.first(3))
-      .environmentObject(viewModel)
+    DayDetailsView(day: Date(), records: store.first(3), showsRecords: true) {
+      Text("Calendar placeholder")
+    }
+    .environmentObject(store)
   }
 }

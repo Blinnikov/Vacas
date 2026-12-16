@@ -10,6 +10,7 @@ import SwiftUI
 struct ScheduleRecordView: View {
   let record: ScheduleRecord
   let onDelete: ((_ record: ScheduleRecord) -> Void)?
+  @State private var confirmationShown = false
   
   init(record: ScheduleRecord, onDelete: ((ScheduleRecord) -> Void)?) {
     self.record = record
@@ -24,21 +25,33 @@ struct ScheduleRecordView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        // TODO: Do I need it?
-        Text(record.date.addingTimeInterval(CGFloat.random(in: 0...5000)), style: .time)
+        Text(record.date, style: .time)
         Spacer()
-        
+
         if let onDelete {
-          Button {
-            onDelete(record)
+          Button(role: .destructive) {
+            confirmationShown = true
           } label: {
             Image(systemName: "trash")
-              .foregroundColor(.red)
-              .font(.callout)
+              .imageScale(.medium)
+              .frame(width: 28, height: 28)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.borderless)
+          .tint(.red)
+          .confirmationDialog(
+            "Are you sure?",
+            isPresented: $confirmationShown,
+            titleVisibility: .visible
+          ) {
+            Button("Delete", role: .destructive) {
+              onDelete(record)
+            }
+            Button("Cancel", role: .cancel) {}
           }
         }
       }
-      
+
       Text(record.title)
         .font(.title2.bold())
     }
@@ -54,8 +67,7 @@ struct ScheduleRecordView: View {
 
 struct RecordView_Previews: PreviewProvider {
   static var previews: some View {
-    let store = ScheduleRecordsStore(named: "Preview")
-    let record = store.first()!
+    let record = ScheduleRecord(title: "Vacation", date: Date(), type: .timeOff(.vacation))
     ScheduleRecordView(record: record, onDelete: { _ in })
   }
 }

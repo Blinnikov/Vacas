@@ -17,32 +17,22 @@ struct CalendarView: View {
   private let today = Date()
   
   var body: some View {
-    VStack {
-      ScrollView(.vertical, showsIndicators: false) {
-        VStack(spacing: 20) {
-          CalendarDatePicker(selection: $selection, visibleDate: $visibleDate) { dayItem in
-            CardView(dayItem: dayItem)
-              .background(
-                Capsule()
-                  .fill(viewModel.selectionColor)
-                  .padding(.horizontal, 8)
-                  .opacity(dayItem.date != nil && dayItem.date!.inSameDayAs(selection) ? 1 : 0)
-              )
-              .overlay(selectionOverlay(for: dayItem.date))
-          }
-          
-          if visibleDate.monthsOffset(from: selection) == 0 {
-            let records = store.records(for: selection)
-            DayDetailsView(day: selection, records: records)
-              .padding(.horizontal)
-          }
-        }
-        .padding(.vertical)
+    DayDetailsView(
+      day: selection,
+      records: store.records(for: selection),
+      showsRecords: visibleDate.monthsOffset(from: selection) == 0
+    ) {
+      CalendarDatePicker(selection: $selection, visibleDate: $visibleDate) { dayItem in
+        CardView(dayItem: dayItem)
+          .background(
+            Capsule()
+              .fill(viewModel.selectionColor)
+              .padding(.horizontal, 8)
+              .opacity(dayItem.date != nil && dayItem.date!.inSameDayAs(selection) ? 1 : 0)
+          )
       }
+      .padding(.vertical)
     }
-    //    .safeAreaInset(edge: .bottom) {
-    //      buttons
-    //    }
   }
   
   func CardView(dayItem: DayItem) -> some View {
@@ -54,6 +44,14 @@ struct CalendarView: View {
           .font(.title3.bold())
           .foregroundColor(date.inSameDayAs(selection) ? .white : .primary)
           .frame(maxWidth: .infinity)
+          .overlay {
+            if date.inSameDayAs(today) && !date.inSameDayAs(selection) {
+              Circle()
+                .stroke(viewModel.selectionColor, lineWidth: 2)
+                .frame(width: DrawingConstants.selectedDayFrameWidth,
+                       height: DrawingConstants.selectedDayFrameWidth)
+            }
+          }
         
         Spacer()
         
@@ -65,28 +63,6 @@ struct CalendarView: View {
     }
     .padding(.vertical, 8)
     .frame(height: 60, alignment: .top)
-  }
-  
-  private func selectionOverlay(for date: Date?) -> some View {
-    VStack {
-      HStack {
-        Spacer(minLength: 0)
-        Circle()
-          .stroke(viewModel.selectionColor, lineWidth: 2)
-          .frame(width: DrawingConstants.selectedDayFrameWidth)
-          .offset(y: DrawingConstants.selectedDayFrameOffset)
-          .opacity(opacity(for: date))
-        Spacer(minLength: 0)
-      }
-      Spacer()
-    }
-  }
-  
-  private func opacity(for date: Date?) -> Double {
-    guard let date = date else {
-      return 0
-    }
-    return date.inSameDayAs(today) && !date.inSameDayAs(selection) ? 1 : 0
   }
   
   var buttons: some View {
@@ -123,7 +99,6 @@ struct CalendarView: View {
   
   struct DrawingConstants {
     static let selectedDayFrameWidth: CGFloat = 38
-    static let selectedDayFrameOffset: CGFloat = -5
   }
 }
 
