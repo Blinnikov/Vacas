@@ -21,7 +21,14 @@ class ScheduleRecordsStore {
   private var userDefaultsKey: String {
     "ScheduleRecordsStore:" + name
   }
-  
+
+  private var dismissedHolidaysKey: String {
+    userDefaultsKey + ":dismissedHolidays"
+  }
+
+  /// Holidays the user deleted explicitly: they must not be seeded again.
+  private var dismissedHolidayDays = Set<Date>()
+
   private func storeInUserDefaults() {
     UserDefaults.standard.set(try? JSONEncoder().encode(records), forKey: userDefaultsKey)
     print("Saved records in UserDefaults")
@@ -33,16 +40,38 @@ class ScheduleRecordsStore {
       records = decodedRecords
     }
   }
+
+  private func restoreDismissedHolidays() {
+    guard let data = UserDefaults.standard.data(forKey: dismissedHolidaysKey),
+          let days = try? JSONDecoder().decode([Date].self, from: data) else { return }
+    let calendar = Calendar.current
+    dismissedHolidayDays = Set(days.map { calendar.startOfDay(for: $0) })
+  }
+
+  private func storeDismissedHolidays() {
+    UserDefaults.standard.set(try? JSONEncoder().encode(Array(dismissedHolidayDays)), forKey: dismissedHolidaysKey)
+  }
+
+  private func dismiss(_ record: ScheduleRecord) {
+    guard record.type == .timeOff(.holiday) else { return }
+    dismissedHolidayDays.insert(Calendar.current.startOfDay(for: record.date))
+    storeDismissedHolidays()
+  }
   
   init(named name: String, includeTestData: Bool = false) {
     self.name = name
     restoreFromUserDefaults()
+    restoreDismissedHolidays()
 
-    let currentYear = Calendar.current.component(.year, from: Date())
+    let calendar = Calendar.current
+    let currentYear = calendar.component(.year, from: Date())
 
     if records.isEmpty {
       print("using built-in records")
       records = ScheduleRecord.loadInitialData(for: currentYear, includeTestData: includeTestData)
+        .filter { record in
+          record.type != .timeOff(.holiday) || !dismissedHolidayDays.contains(calendar.startOfDay(for: record.date))
+        }
     } else {
       print("successfully loaded records from UserDefaults: \(records)")
       addMissingHolidays(for: currentYear)
@@ -58,7 +87,10 @@ class ScheduleRecordsStore {
         .map { calendar.startOfDay(for: $0.date) }
     )
     let missing = ScheduleRecord.nationalHolidays(for: year)
-      .filter { !existingDays.contains(calendar.startOfDay(for: $0.date)) }
+      .filter { record in
+        let day = calendar.startOfDay(for: record.date)
+        return !existingDays.contains(day) && !dismissedHolidayDays.contains(day)
+      }
 
     guard !missing.isEmpty else { return }
     records.append(contentsOf: missing)
@@ -108,9 +140,11 @@ class ScheduleRecordsStore {
   @discardableResult
   func remove(_ record: ScheduleRecord) async -> ScheduleRecord? {
     if let index = self.records.firstIndex(where: { r in r.id == record.id }) {
-      return self.records.remove(at: index)
+      let removed = self.records.remove(at: index)
+      dismiss(removed)
+      return removed
     }
-    
+
     return nil
   }
 }

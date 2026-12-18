@@ -103,3 +103,109 @@ class VacasTests: XCTestCase {
     XCTAssertEqual(days.count, Set(days).count)
   }
 }
+
+@MainActor
+final class StoreTests: XCTestCase {
+  private func uniqueName() -> String {
+    "Test-" + UUID().uuidString
+  }
+
+  private func cleanup(_ name: String) {
+    let defaults = UserDefaults.standard
+    defaults.removeObject(forKey: "SettingsStore:" + name)
+    defaults.removeObject(forKey: "ScheduleRecordsStore:" + name)
+    defaults.removeObject(forKey: "ScheduleRecordsStore:" + name + ":dismissedHolidays")
+  }
+
+  func testRecordsPersistBetweenStoreInstances() async {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let store = ScheduleRecordsStore(named: name)
+    await store.add(ScheduleRecord(title: "Persisted", date: Date(), type: .timeOff(.vacation)))
+
+    let reloaded = ScheduleRecordsStore(named: name)
+    XCTAssertTrue(reloaded.records(for: Date()).contains { $0.title == "Persisted" })
+  }
+
+  func testDeletedHolidayIsNotSeededAgain() async throws {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let store = ScheduleRecordsStore(named: name)
+    let year = Calendar.current.component(.year, from: Date())
+    let holiday = try XCTUnwrap(store.records(in: year).first { $0.type == .timeOff(.holiday) })
+
+    await store.remove(holiday)
+
+    let reloaded = ScheduleRecordsStore(named: name)
+    let holidaysOnThatDay = reloaded.records(for: holiday.date).filter { $0.type == .timeOff(.holiday) }
+    XCTAssertTrue(holidaysOnThatDay.isEmpty)
+  }
+
+  func testStatisticsTotals() async {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let settings = SettingsStore(named: name)
+    settings.settings.vacationDaysAmount = 28
+    settings.settings.extraVacationDaysAmount = 3
+
+    let store = ScheduleRecordsStore(named: name)
+    await store.add(ScheduleRecord(title: "Vacation", date: Date(), type: .timeOff(.vacation)))
+
+    let statistics = StatisticsViewModel(with: settings, and: store)
+    XCTAssertEqual(statistics.totalVacationDaysPerYear, 31)
+    XCTAssertEqual(statistics.vacationDaysSpentThisYear, 1)
+    XCTAssertEqual(statistics.vacationDaysLeftThisYear, 30)
+  }
+
+  func testDaysOffTakenCountsCurrentYearOnly() async {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let settings = SettingsStore(named: name)
+    let store = ScheduleRecordsStore(named: name)
+
+    let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: Date())!
+    await store.add(ScheduleRecord(title: "Old day off", date: lastYear, type: .timeOff(.personalTime)))
+    await store.add(ScheduleRecord(title: "Day off", date: Date(), type: .timeOff(.personalTime)))
+
+    let statistics = StatisticsViewModel(with: settings, and: store)
+    XCTAssertEqual(statistics.daysOffTaken, 1)
+  }
+
+  func testWorkingDaysExcludeHolidaysAndTimeOff() {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let settings = SettingsStore(named: name)
+    let store = ScheduleRecordsStore(named: name)
+    let statistics = StatisticsViewModel(with: settings, and: store)
+
+    let dateService = DateService()
+    let year = Calendar.current.component(.year, from: Date())
+    let excluded = Set(store.records(in: year).filter { $0.type.isTimeOff }.map { $0.date })
+    let expected = dateService.workingDays(
+      between: dateService.firstDayOfCurrentyear,
+      and: Date(),
+      excluding: excluded
+    )
+
+    XCTAssertEqual(statistics.workingDaysThisYear, expected)
+    XCTAssertGreaterThan(statistics.workingDaysThisYear, 0)
+  }
+
+  func testVacationDaysGainedIsZeroWhenHiredToday() {
+    let name = uniqueName()
+    defer { cleanup(name) }
+
+    let settings = SettingsStore(named: name)
+    settings.settings.hireDate = Date()
+
+    let store = ScheduleRecordsStore(named: name)
+    let statistics = StatisticsViewModel(with: settings, and: store)
+
+    XCTAssertEqual(statistics.vacationDaysGained, 0)
+  }
+}
